@@ -1,0 +1,16 @@
+name: MCP checks
+on:
+  push:
+    branches: [migration/mpstats-client-compat]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t mpstats-test .
+      - run: docker run --rm --network none -v "$PWD/test_migration.py:/app/test_migration.py:ro" mpstats-test python -m unittest -v test_migration
