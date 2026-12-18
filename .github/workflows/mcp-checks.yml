@@ -13,4 +13,4 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t mpstats-test .
-      - run: docker run --rm --network none -v "$PWD/test_migration.py:/app/test_migration.py:ro" mpstats-test python -m unittest -v test_migration
+      - run: docker run --rm --network none -v "$PWD/check_host.py:/app/check_host.py:ro" -v "$PWD/test_migration.py:/app/test_migration.py:ro" mpstats-test python -m unittest -v test_migration

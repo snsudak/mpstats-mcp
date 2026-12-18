@@ -118,3 +118,20 @@ class Checks(unittest.IsolatedAsyncioTestCase):
             with patch.object(GitHubProvider, "verify_token", return_value=SimpleNamespace(claims={"sub":sub})):
                 verified = await provider.verify_token("test-only")
                 self.assertEqual(verified is not None, sub == "100")
+
+    def test_domain_only(self):
+        from check_host import domains
+        self.assertEqual(domains({"traefik.http.routers.app.rule":
+            "Host(`mpstats.example.org`) && PathPrefix(`/private`)"}), ["mpstats.example.org"])
+
+    @unittest.skipIf(os.getenv("ISOLATED_TRANSPORT_TEST") == "1", "requires FastMCP")
+    async def test_anonymous_mcp_denied(self):
+        with patch.dict(os.environ, {"MCP_PUBLIC_ORIGIN":"https://example.org",
+             "MCP_GITHUB_CLIENT_ID":"test-id", "MCP_GITHUB_CLIENT_SECRET":"a"*40,
+             "MCP_GITHUB_USER_ID":"100"}, clear=True):
+            auth = s.auth_config()
+            app = s.FastMCP("test", auth=auth).http_app(path=s.endpoint(auth, ""))
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="https://example.org") as client:
+            response = await client.post("/mcp", json={"jsonrpc":"2.0", "id":1, "method":"tools/list"})
+            self.assertEqual(response.status_code, 401)
