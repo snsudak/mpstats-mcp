@@ -31,7 +31,8 @@ class Checks(unittest.IsolatedAsyncioTestCase):
             return self.reply
         constructor = httpx.AsyncClient
         def factory(**kw):
-            return constructor(transport=httpx.MockTransport(handler), **kw)
+            kw.setdefault("transport", httpx.MockTransport(handler))
+            return constructor(**kw)
         p = patch.object(s.httpx, "AsyncClient", side_effect=factory)
         p.start()
         self.addCleanup(p.stop)
